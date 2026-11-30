@@ -87,6 +87,7 @@
   .scan-input:focus{box-shadow:0 0 30px var(--ac-glow),0 0 60px rgba(224,62,62,.08)}
   .scan-input::placeholder{color:var(--tx3);font-size:13px;font-weight:400}
   .scan-fb{text-align:center;padding:6px 0;font-size:12px;font-weight:600;min-height:22px}
+  .fb-volta{color:#fff;background:var(--dg);border-radius:8px;padding:8px 10px;font-weight:700}.item-volta{background:rgba(239,68,68,.15)}
   .fb-new{color:var(--gn)}.fb-add{color:var(--yl)}.fb-found{color:var(--bl)}
   .stats-bar{display:flex;padding:0 16px 6px;gap:8px;flex-shrink:0;align-items:center}
   .st-chip{flex:1;background:var(--sf);border:1px solid var(--bd);border-radius:var(--rs);padding:5px 8px;text-align:center}
@@ -208,11 +209,12 @@
     <div class="home-hero">
       <div class="logo">📦</div>
       <h2><span>MOTO CALDAS LTDA</span></h2>
-      <p style="color:var(--tx3);font-size:11px;margin-top:3px">Sistema de Inventário · <b style="color:var(--ac)">v41</b> (13/11/26)</p>
+      <p style="color:var(--tx3);font-size:11px;margin-top:3px">Sistema de Inventário · <b style="color:var(--ac)">v42</b> (30/11/26)</p>
       <p style="color:var(--tx3);font-size:11px;margin-top:6px;font-style:italic">Desenvolvido por Leandro Leite</p>
     </div>
     <div class="mode-cards">
       <div class="mode-card c-red" onclick="novaLivre()"><div class="ci">🔫</div><div class="mc-text"><h3>Contagem Livre</h3><p>Bipe códigos livremente. Cada bipe = +1 unidade.</p></div></div>
+      <div class="mode-card c-bl" onclick="novaFilial()"><div class="ci">🏪</div><div class="mc-text"><h3>Contagem Filial</h3><p>MIP, MPR ou MPJ. Escolha a filial e quem conta. Avisa na hora a peça que deve voltar para a matriz.</p></div></div>
       <div class="mode-card c-or" onclick="abrirDiaria()"><div class="ci">📊</div><div class="mc-text"><h3>Contagem Diária</h3><p>Base vem do dashboard. Confira o saldo por localização.</p></div></div>
       <div class="mode-card c-bl" onclick="abrirLocacao()"><div class="ci">📍</div><div class="mc-text"><h3>Contagem por Locação</h3><p>Base vem do dashboard. Conte por corredor, estante e prateleira.</p></div></div>
       <div class="mode-card c-gn" onclick="abrirTipo()"><div class="ci">🏷️</div><div class="mc-text"><h3>Contagem por Tipo</h3><p>Base vem do dashboard. Conte por tipo de mercadoria (capacetes, pneus, boutique...).</p></div></div>
@@ -285,7 +287,7 @@
   <div class="inv-topbar">
     <button class="back" onclick="confirmSair()">←</button>
     <div class="inv-title"><h2 id="livreTit">Contagem Livre</h2><p id="livreSub"></p></div>
-    <span class="badge badge-yl">LIVRE</span>
+    <span class="badge badge-yl" id="livreBadge">LIVRE</span>
   </div>
   <div class="scan-area">
     <div class="scan-row">
@@ -297,6 +299,7 @@
   <div class="stats-bar">
     <div class="st-chip"><div class="n gn" id="slItens">0</div><div class="l">Itens</div></div>
     <div class="st-chip"><div class="n red" id="slBipes">0</div><div class="l">Bipes</div></div>
+    <div class="st-chip" id="slVoltaChip" style="display:none"><div class="n red" id="slVolta">0</div><div class="l">🔙 Voltam</div></div>
     <button class="undo-btn" onclick="desfazerBipe()">↩</button>
   </div>
   <div class="filter-bar"><input class="filter-input" id="filtroLivre" placeholder="🔍 Filtrar código..." oninput="renderLivre()"></div>
@@ -396,6 +399,7 @@
     <div class="st-chip"><div class="n red" id="slcPend">0</div><div class="l">Pendentes</div></div>
     <button class="undo-btn" onclick="desfazerBipe()">↩</button>
   </div>
+  <div class="filter-bar"><input class="filter-input" id="filtroLoc" placeholder="🔍 Filtrar código..." oninput="renderLocCont()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
   <div class="items-list" id="locContItems"></div>
   <div class="bbar">
     <button class="btn btn-sf" style="flex:1" onclick="salvarLocCont()">💾 Salvar</button>
@@ -595,6 +599,17 @@
   <p style="font-size:13px;color:var(--yl);margin-bottom:6px;font-weight:600" id="modConcluirLocAviso"></p>
   <p style="font-size:12px;color:var(--tx2);margin-bottom:16px">Peças não contadas ficarão com quantidade 0.</p>
   <div class="ma"><button class="btn btn-sf" onclick="closeM('modConcluirLoc')">Voltar</button><button class="btn btn-ac" onclick="confirmarConcluirLoc()">Concluir</button></div>
+</div></div>
+
+<!-- Modal: contagem filial -->
+<div class="modal-ov" id="modFilial"><div class="modal">
+  <h3>Contagem Filial</h3>
+  <label>Filial</label>
+  <select id="selFilial" style="font-size:16px" onchange="infoRetornoFilial()"><option value="">Selecione...</option><option value="MIP">MIP</option><option value="MPR">MPR</option><option value="MPJ">MPJ</option></select>
+  <label>Quem está contando</label>
+  <select id="selConfFilial" class="selContador" style="font-size:16px"></select>
+  <p style="font-size:12px;color:var(--tx2);margin-top:10px" id="filialRetInfo"></p>
+  <div class="ma"><button class="btn btn-sf" onclick="closeM('modFilial')">Cancelar</button><button class="btn btn-ac" onclick="criarFilial()">Iniciar</button></div>
 </div></div>
 
 <!-- Modal: selecionar conferente -->
@@ -833,7 +848,7 @@ function verificarCatalogo(cod){
       }
       if(changed){saveDB();if(c.modo==='livre')renderLivre();else if(c.modo==='conferencia')renderConf();else if(c.modo==='diaria')renderDiaria();else if(c.modo==='locacao')renderLocCont();else if(c.modo==='roupa')renderRoupa()}
     }
-    if(semLocal(r.loc)){
+    if(semLocal(r.loc)&&!(c&&c.loja)){
       somAlertaDuplo();
       toast('⚠ '+cod+' sem localização no catálogo');
     }
@@ -895,7 +910,7 @@ function renderHome(){
   var h='';
   for(var i=n-1;i>=0;i--){
     var c=db.c[i],ic=Object.keys(c.itens).length,sc=c.status==='ok'?'sts-ok':'sts-and',st=c.status==='ok'?(c.enviadaEm?'☁️ Enviado':'Concluída'):'Em andamento';
-    var tipo=c.modo==='diaria'?(c.numContagem===2?'2ª':'1ª')+' DIÁRIA':c.modo==='locacao'?(c.porPrateleira?'🗄️ ':c.porCapacete?'🪖 ':c.porTipo?'🏷️ ':'📍 ')+c.numContagem+'ª CONT.':c.modo==='roupa'?'👕 '+(c.numContagem===2?'2ª':'1ª')+' ROUPA':c.modo==='conferencia'?'🔍 CONFERÊNCIA':'LIVRE';
+    var tipo=c.modo==='diaria'?(c.numContagem===2?'2ª':'1ª')+' DIÁRIA':c.modo==='locacao'?(c.porPrateleira?'🗄️ ':c.porCapacete?'🪖 ':c.porTipo?'🏷️ ':'📍 ')+c.numContagem+'ª CONT.':c.modo==='roupa'?'👕 '+(c.numContagem===2?'2ª':'1ª')+' ROUPA':c.modo==='conferencia'?'🔍 CONFERÊNCIA':c.loja?'🏪 FILIAL '+c.loja:'LIVRE';
     var conf=(c.conferente?' • '+c.conferente:'')+(c.enviadaEm?' • ☁️ enviado '+c.enviadaEm:c.exportadaEm?' • 📄 exportado '+c.exportadaEm:'');
     h+='<div class="c-item"><div class="c-info" onclick="abrirC('+i+')"><h4>'+c.nome+'</h4><p>'+tipo+conf+' • '+c.data+' • '+c.totalBipes+' bipes</p></div><div class="c-meta"><div class="cnt" onclick="abrirC('+i+')">'+ic+'</div><div class="sts '+sc+'" onclick="abrirC('+i+')">'+st+'</div><button class="del-btn" onclick="event.stopPropagation();delContagem('+i+')">🗑</button></div></div>';
   }
@@ -915,6 +930,45 @@ function confirmarDelC(){
   closeM('modDelC');delIdx=-1;goHome();toast('Contagem excluída');
 }
 
+// ===== CONTAGEM FILIAL (30/11/26) =====
+// Uma contagem só para as filiais (MIP, MPR, MPJ): é uma contagem livre com a
+// loja marcada. A lista de peças que VOLTAM para a matriz (12 meses sem venda na
+// filial e não é de manutenção; peça de cor volta sempre) vem da agenda
+// (base tipo "retorno", gerada pelo filial_retorno.py) e fica guardada no aparelho.
+var RTK='inv_q900_retorno',retorno=loadRetorno();
+function loadRetorno(){try{return JSON.parse(localStorage.getItem(RTK)||'null')||{pecas:[],em:''}}catch(e){return {pecas:[],em:''}}}
+function retornoDe(loja,cod){var ps=retorno.pecas||[];for(var i=0;i<ps.length;i++){if(ps[i].loja===loja&&ps[i].codigo===cod)return ps[i]}return null}
+function qtdRetorno(loja){return (retorno.pecas||[]).filter(function(p){return p.loja===loja}).length}
+function _guardarRetorno(pecas){retorno={pecas:pecas||[],em:now()};try{localStorage.setItem(RTK,JSON.stringify(retorno))}catch(e){}infoRetornoFilial()}
+function atualizarRetorno(){
+  var local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if(local){ // prévia no Mac: lista de teste ao lado do index.html
+    return fetch('retorno-teste.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.pecas)_guardarRetorno(j.pecas)}).catch(function(){});
+  }
+  if(!INV_API_URL||!navigator.onLine)return Promise.resolve();
+  return invFetch(INV_API_URL+'?action=getBase&tipo=retorno&token='+encodeURIComponent(INV_TOKEN))
+    .then(function(r){return r.json()}).then(function(j){if(j&&j.ok&&j.pecas)_guardarRetorno(j.pecas)}).catch(function(){});
+}
+function infoRetornoFilial(){
+  var el=document.getElementById('filialRetInfo');if(!el)return;
+  var loja=document.getElementById('selFilial').value;
+  if(!retorno.em){el.textContent='Lista de peças que voltam para a matriz ainda não baixada (precisa de internet).';return}
+  el.textContent=loja?('🔙 '+qtdRetorno(loja)+' peças da '+loja+' devem voltar para a matriz · lista de '+retorno.em):('Lista de retorno de '+retorno.em);
+}
+function novaFilial(){
+  document.getElementById('selConfFilial').value=ultimoContador();
+  infoRetornoFilial();openM('modFilial');atualizarRetorno();
+}
+function criarFilial(){
+  var loja=document.getElementById('selFilial').value,conf=document.getElementById('selConfFilial').value;
+  if(!loja){toast('Selecione a filial');return}
+  if(!conf){toast('Selecione quem está contando');return}
+  lembrarContador(conf);
+  db.c.push({nome:'Filial '+loja+' · '+now().slice(0,10),modo:'livre',loja:loja,conferente:conf,data:now(),status:'and',itens:{},ordem:[],totalBipes:0});
+  saveDB();closeM('modFilial');
+  cur=db.c.length-1;abrirLivre();
+}
+
 // ===== CONTAGEM LIVRE =====
 function novaLivre(){document.getElementById('selConfLivre').value=ultimoContador();openM('modNova')}
 function criarLivre(){
@@ -929,7 +983,8 @@ function criarLivre(){
 function abrirLivre(){
   var c=db.c[cur];show('scrLivre');
   document.getElementById('livreTit').textContent=c.nome;
-  document.getElementById('livreSub').textContent=c.data;
+  document.getElementById('livreSub').textContent=c.data+(c.loja?' · '+c.conferente:'');
+  document.getElementById('livreBadge').textContent=c.loja?'FILIAL '+c.loja:'LIVRE';
   if(document.getElementById('filtroLivre'))document.getElementById('filtroLivre').value='';
   renderLivre();
   var inp=document.getElementById('scanLivre');inp.value='';setTimeout(function(){safeFocus(inp)},200);
@@ -938,16 +993,18 @@ function renderLivre(codDestaque){
   var c=db.c[cur];
   document.getElementById('slItens').textContent=Object.keys(c.itens).length;
   document.getElementById('slBipes').textContent=c.totalBipes;
+  var nv=0;for(var k in c.itens)if(c.itens[k].volta)nv++;
+  if(document.getElementById('slVoltaChip')){document.getElementById('slVoltaChip').style.display=c.loja?'':'none';document.getElementById('slVolta').textContent=nv}
   var filtro=(document.getElementById('filtroLivre')?document.getElementById('filtroLivre').value:'').toUpperCase().trim();
   var el=document.getElementById('livreItems');
-  var h='<div class="item-row item-hdr"><span class="item-code">Código</span><span class="item-desc">Descrição</span><span class="item-loc">Local</span><span class="item-qty">Qtd</span></div>';
+  var h='<div class="item-row item-hdr"><span class="item-code">Código</span><span class="item-desc">Descrição</span>'+(c.loja?'':'<span class="item-loc">Local</span>')+'<span class="item-qty">Qtd</span></div>';
   var ord=c.ordem.slice().reverse();
   for(var i=0;i<ord.length;i++){
     var cod=ord[i],it=c.itens[cod];
     if(filtro&&cod.toUpperCase().indexOf(filtro)===-1)continue;
     if(codDestaque)c._ultimo=codDestaque;var flash=(cod===c._ultimo?' item-last':'')+(cod===codDestaque?' item-flash':'');
     var descTxt=it.desc||'';
-    h+='<div class="item-row'+flash+'" id="row-'+cod+'" onclick="verDescPeca(\''+cod.replace(/'/g,"\\'")+'\')" style="cursor:pointer"><span class="item-code">'+cod+'</span><span class="item-desc">'+descTxt+'</span><span class="item-loc">'+(it.loc||'')+'</span><span class="item-qty">'+it.qtd+'</span></div>';
+    h+='<div class="item-row'+flash+(it.volta?' item-volta':'')+'" id="row-'+cod+'" onclick="verDescPeca(\''+cod.replace(/'/g,"\\'")+'\')" style="cursor:pointer"><span class="item-code">'+(it.volta?'🔙 ':'')+cod+'</span><span class="item-desc">'+descTxt+'</span>'+(c.loja?'':'<span class="item-loc">'+(it.loc||'')+'</span>')+'<span class="item-qty">'+it.qtd+'</span></div>';
   }
   el.innerHTML=h;
   if(codDestaque){var row=document.getElementById('row-'+codDestaque);if(row)row.scrollIntoView({behavior:'smooth',block:'center'})}
@@ -992,10 +1049,15 @@ function bipeLivre(){
       c.itens[cod]={qtd:1,desc:desc0,loc:loc};
       if(c.ordem.indexOf(cod)===-1)c.ordem.push(cod);
       ultimoBipe={modo:'livre',cod:cod,qtdAntes:0,era_novo:true};
-      fb.textContent='★ Novo → '+cod+(desc0?' — '+desc0:'')+(loc?' ('+loc+')':'');fb.className='scan-fb fb-new';somConfirmacao();
+      fb.textContent='★ Novo → '+cod+(desc0?' — '+desc0:'')+(loc&&!c.loja?' ('+loc+')':'');fb.className='scan-fb fb-new';somConfirmacao();
     }
     saveDB();renderLivre(cod);safeFocus(scanL);
-    if(semLocal(c.itens[cod].loc)){somAlertaDuplo();toast('⚠ '+cod+' sem localização no catálogo')}
+    var rv=c.loja?retornoDe(c.loja,cod):null;
+    if(rv){
+      c.itens[cod].volta=rv.motivo;saveDB();renderLivre(cod);
+      fb.textContent='🔙 LEVAR DE VOLTA PARA A MATRIZ → '+cod+(rv.motivo==='cor'?' (peça de cor)':' (12 meses sem venda na '+c.loja+')');fb.className='scan-fb fb-volta';
+      somAlertaDuplo();if(navigator.vibrate)navigator.vibrate([200,100,200]);
+    }else if(!c.loja&&semLocal(c.itens[cod].loc)){somAlertaDuplo();toast('⚠ '+cod+' sem localização no catálogo')}
   });
 }
 
@@ -1348,11 +1410,11 @@ function abrirRelLivre(idx){
   document.getElementById('rlItens').textContent=Object.keys(c.itens).length;
   document.getElementById('rlBipes').textContent=c.totalBipes;
   var el=document.getElementById('relLivreItems');
-  var h='<div class="item-row item-hdr"><span class="item-code">Código</span><span class="item-desc">Descrição</span><span class="item-loc">Local</span><span class="item-qty">Qtd</span></div>';
+  var h='<div class="item-row item-hdr"><span class="item-code">Código</span><span class="item-desc">Descrição</span>'+(c.loja?'':'<span class="item-loc">Local</span>')+'<span class="item-qty">Qtd</span></div>';
   for(var i=0;i<c.ordem.length;i++){
     var cod=c.ordem[i],it=c.itens[cod];
     var descTxt=it.desc||'';
-    h+='<div class="item-row" onclick="verDescPeca(\''+cod.replace(/'/g,"\\'")+'\')" style="cursor:pointer"><span class="item-code">'+cod+'</span><span class="item-desc">'+descTxt+'</span><span class="item-loc">'+(it.loc||'')+'</span><span class="item-qty">'+it.qtd+'</span></div>';
+    h+='<div class="item-row" onclick="verDescPeca(\''+cod.replace(/'/g,"\\'")+'\')" style="cursor:pointer"><span class="item-code">'+cod+'</span><span class="item-desc">'+descTxt+'</span>'+(c.loja?'':'<span class="item-loc">'+(it.loc||'')+'</span>')+'<span class="item-qty">'+it.qtd+'</span></div>';
   }
   el.innerHTML=h;
 }
@@ -1768,6 +1830,7 @@ function abrirContLocTela(){
   var c=db.c[cur];show('scrLocCont');
   document.getElementById('locContTit').textContent=(c.porPrateleira?(c.locacao==='Exposição'?'🛍️ ':c.locacao==='Defeito'?'⚠️ ':'🗄️ '):c.porCapacete?'🪖 ':'📍 ')+c.locacao;
   document.getElementById('locContSub').textContent=c.numContagem+'ª contagem • '+c.conferente;
+  if(document.getElementById('filtroLoc'))document.getElementById('filtroLoc').value='';
   hideLocAlerts();renderLocCont();
   var inp=document.getElementById('scanLoc');inp.value='';setTimeout(function(){safeFocus(inp)},200);
 }
@@ -1786,10 +1849,12 @@ function renderLocCont(codDestaque){
   var normais=[],extras=[];
   for(var i=0;i<c.ordem.length;i++){var cod=c.ordem[i];if(c.itens[cod].extra)extras.push(cod);else normais.push(cod)}
   var ordered=normais.concat(extras);
+  var filtro=(document.getElementById('filtroLoc')?document.getElementById('filtroLoc').value:'').toUpperCase().trim();
   for(var i=0;i<ordered.length;i++){
     var cod=ordered[i],it=c.itens[cod];total++;
     var contado=it.qtd!==null,isExtra=it.extra;
     if(isExtra)extra++;else if(contado)ok++;else pend++;
+    if(filtro&&cod.toUpperCase().indexOf(filtro)===-1)continue;
     var icon=contado?(cega?'☑️':it.qtd===it.saldo?'✅':'⚠️'):'⬜';if(isExtra)icon='📦';
     var qDisp=contado?it.qtd:'-';
     var qColor=!contado?'color:var(--tx3)':cega?'font-weight:700':it.qtd===it.saldo?'color:var(--gn)':it.qtd>it.saldo?'color:var(--bl)':'color:var(--dg)';
@@ -1804,6 +1869,8 @@ function renderLocCont(codDestaque){
 
 // Scanner locação
 var scanLC=document.getElementById('scanLoc'),timerLC=null;
+var filtroLocEl=document.getElementById('filtroLoc');
+if(filtroLocEl)filtroLocEl.addEventListener('blur',function(){setTimeout(function(){if(document.getElementById('scrLocCont').classList.contains('active')&&!modalAberto)safeFocus(scanLC)},100)});
 scanLC.addEventListener('blur',function(){if(!document.getElementById('scrLocCont').classList.contains('active'))return;setTimeout(function(){if(_userTapping||_kbForcing||modalAberto)return;var af=document.activeElement;if(af&&(af.closest('.modal')||af.tagName==='SELECT'||(af.tagName==='INPUT'&&af!==scanLC)))return;safeFocus(scanLC)},400)});
 scanLC.addEventListener('keydown',function(e){if(e.key==='Tab'||e.key==='Enter'){e.preventDefault();if(timerLC){clearTimeout(timerLC);timerLC=null}bipeLoc()}});
 scanLC.addEventListener('input',function(){if(timerLC)clearTimeout(timerLC);if(scanLC.value.trim().length>0)timerLC=setTimeout(bipeLoc,SCAN_DEBOUNCE)});
@@ -2307,6 +2374,7 @@ function invFetch(url,opt){
 // Categoria do que foi contado — os modos Locação, Tipo, Capacetes e Prateleira
 // são todos modo 'locacao' e só se distinguem pelas flags (o dashboard separa por isto)
 function _categoriaContagem(c){
+  if(c.loja)return 'filial';
   if(c.modo!=='locacao')return c.modo||'livre';
   return c.porPrateleira?'prateleira':c.porCapacete?'capacetes':c.porTipo?'tipo':'locacao';
 }
@@ -2315,13 +2383,13 @@ function _payloadContagem(c){
   if(c.modo==='roupa'){
     (c.roupaItens||[]).forEach(function(it){itens.push({codigo:it.codigo,desc:it.desc||'',loc:it.loc||'',qtd:it.qtd,tamanho:it.tamanho,cor:it.cor})});
   }else{
-    (c.ordem||[]).forEach(function(cod){var it=c.itens[cod]||{};itens.push({codigo:cod,desc:it.desc||'',loc:it.loc||(c.locacao||''),saldo:it.saldo,qtd:it.qtd,extra:!!it.extra})});
+    (c.ordem||[]).forEach(function(cod){var it=c.itens[cod]||{};itens.push({codigo:cod,desc:it.desc||'',loc:it.loc||(c.locacao||''),saldo:it.saldo,qtd:it.qtd,extra:!!it.extra,volta:it.volta||''})});
   }
   if(!itens.length)return null;
   if(!c.envioId){c.envioId=c.modo+'-'+Date.now()+'-'+Math.floor(Math.random()*1e6);saveDB()}
   var fab=[];for(var fc in (c.fab||{})){var f=c.fab[fc];fab.push({codigo:fc,qtd:f.qtd,primeiro:f.primeiro||'',ultimo:f.ultimo||'',modo:f.modo||c.modo})}
   return {token:INV_TOKEN,contagem:{
-    id:c.envioId,origem:'eyoyo',modo:c.modo,categoria:_categoriaContagem(c),nome:c.nome||'',numContagem:c.numContagem||'',conferente:c.conferente||'',data:c.data||'',status:c.status||'',locacao:c.locacao||'',totalBipes:c.totalBipes||0,itens:itens,fab:fab}};
+    id:c.envioId,origem:'eyoyo',loja:c.loja||'MCN',modo:c.modo,categoria:_categoriaContagem(c),nome:c.nome||'',numContagem:c.numContagem||'',conferente:c.conferente||'',data:c.data||'',status:c.status||'',locacao:c.locacao||'',totalBipes:c.totalBipes||0,itens:itens,fab:fab}};
 }
 function enviarContagem(){
   if(!INV_API_URL){toast('Envio ainda não configurado — avise o Leandro');return}

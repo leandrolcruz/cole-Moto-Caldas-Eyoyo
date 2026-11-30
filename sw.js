@@ -1,4 +1,4 @@
-var CACHE_NAME = 'inv-motocaldas-v41';
+var CACHE_NAME = 'inv-motocaldas-v42';
 var urlsToCache = [
   './',
   './index.html',
